@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlpineAI Demo - Hotel Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+        }
+        .header h1 { font-size: 2rem; margin-bottom: 5px; }
+        .header p { opacity: 0.9; }
+        .demo-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .hotel-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .hotel-info h2 { font-size: 1.1rem; font-weight: 600; }
+        .hotel-info p { font-size: 0.8rem; opacity: 0.7; }
+        .online-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+            color: #4ade80;
+            margin-top: 3px;
+        }
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .language-bar {
+            display: flex;
+            background: #f3f4f6;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .lang-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        .lang-btn.active {
+            background: white;
+            color: #1a1a2e;
+            box-shadow: inset 0 -2px 0 #667eea;
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bot-message {
+            background: #f3f4f6;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .user-message {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        .quick-actions {
+            padding: 10px 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-top: 1px solid #e5e7eb;
+        }
+        .quick-btn {
+            padding: 8px 14px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .input-area {
+            padding: 15px 20px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: #f3f4f6;
+            border-radius: 18px;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .typing span {
+            width: 8px;
+            height: 8px;
+            background: #9ca3af;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing span:nth-child(1) { animation-delay: -0.32s; }
+        .typing span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+        }
+        .footer a { color: white; }
+        .powered {
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏔️ AlpineAI Demo</h1>
+        <p>Intelligente Gästekommunikation für Hotels</p>
+        <span class="demo-badge">Live Demo - Try it!</span>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="hotel-avatar">🏨</div>
+            <div class="hotel-info">
+                <h2>Hotel Demo</h2>
+                <p>Südtirol, Italien</p>
+                <div class="online-status">
+                    <span class="online-dot"></span>
+                    Online - Antworten in &lt;1 Sekunde
+                </div>
+            </div>
+        </div>
+
+        <div class="language-bar">
+            <button class="lang-btn active" data-lang="de">🇩🇪 DE</button>
+            <button class="lang-btn" data-lang="it">🇮🇹 IT</button>
+            <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="message bot-message" id="welcome-msg">
+                Grüß Gott! 👋 Willkommen in unserem Hotel. Wie kann ich Ihnen helfen?
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="askQuestion('prices')">💰 Preise</button>
+            <button class="quick-btn" onclick="askQuestion('availability')">📅 Verfügbarkeit</button>
+            <button class="quick-btn" onclick="askQuestion('breakfast')">🍳 Frühstück</button>
+            <button class="quick-btn" onclick="askQuestion('parking')">🚗 Parkplätze</button>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Ihre Frage..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" onclick="sendMessage()">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Interessiert? <a href="mailto:info@alpineai.it">info@alpineai.it</a></p>
+        <p class="powered">Powered by AlpineAI • alpineai.it</p>
+    </div>
+
+    <script>
+        let currentLang = 'de';
+        
+        const responses = {
+            de: {
+                welcome: "Grüß Gott! 👋 Willkommen in unserem Hotel. Wie kann ich Ihnen helfen?",
+                prices: "Unsere Preise:\n\n🛏️ Einzelzimmer: €85-110/Nacht\n🛏️ Doppelzimmer: €120-150/Nacht\n🏔️ Suite mit Bergblick: €180-220/Nacht\n\nAlle Preise inkl. Frühstücksbuffet. Für längere Aufenthalte bieten wir Rabatte an!",
+                availability: "Gute Neuigkeiten! 📅 Wir haben noch Zimmer frei für Ihre gewünschten Daten. Wann würden Sie gerne anreisen? Ich prüfe sofort die Verfügbarkeit für Sie.",
+                breakfast: "Unser Frühstücksbuffet ist ein Highlight! 🍳\n\n⏰ 7:00 - 10:30 Uhr\n🥐 Frische Backwaren aus der eigenen Bäckerei\n🧀 Südtiroler Speck & Käse\n🍳 Eier nach Wunsch\n☕ Barista-Kaffeespezialitäten\n\nIm Zimmerpreis inklusive!",
+                parking: "Ja, wir haben kostenlose Parkplätze! 🚗\n\n✓ 30 Parkplätze direkt am Haus\n✓ E-Autos: 2 Ladestationen\n✓ Motorradgarage verfügbar\n✓ Kostenlos für Hotelgäste",
+                default: "Danke für Ihre Frage! Gerne helfe ich Ihnen weiter. Für eine persönliche Beratung erreichen Sie unser Team unter +39 0XXX XXXXXX oder per E-Mail. Kann ich Ihnen noch etwas anderes helfen?",
+                wifi: "Kostenloses WLAN ist selbstverständlich! 📶\n\n✓ High-Speed Glasfaser\n✓ In allen Zimmern & Außenbereichen\n✓ Passwort an der Rezeption",
+                spa: "Unser Wellnessbereich erwartet Sie! 🧖‍♀️\n\n⏰ 15:00 - 21:00 Uhr\n🏊 Infinity-Pool mit Bergblick\n sauna & Dampfbad\n💆 Massagen auf Anfrage\n\nKostenlos für Hotelgäste!",
+                location: "Wir liegen mitten in Südtirol! 📍\n\n🚗 10 Min. zum Zentrum\n🚌 Bus-Haltestelle 2 Min.\n🏔️ Wanderwege direkt vor der Tür\n🍷 Weingüter in der Nähe",
+                pets: "Haustiere sind herzlich willkommen! 🐕\n\n✓ Hunde willkommen (€15/Tag)\n✓ Fressnapf & Decke vorhanden\n✓ Hundewiese im Garten\n✓ Wanderrouten für Hunde",
+                booking: "Perfekt! Ich leite Sie gerne zur Buchung weiter. 📝\n\nKlicken Sie hier für unsere Online-Buchung oder rufen Sie uns an unter +39 0XXX XXXXXX. Wir freuen uns auf Sie!"
+            },
+            it: {
+                welcome: "Benvenuti! 👋 Come posso aiutarLa?",
+                prices: "I nostri prezzi:\n\n🛏️ Camera singola: €85-110/notte\n🛏️ Camera doppia: €120-150/notte\n🏔️ Suite con vista montagna: €180-220/notte\n\nTutti i prezzi includono la colazione a buffet!",
+                availability: "Buone notizie! 📅 Abbiamo ancora camere disponibili per le Sue date. Quando vorrebbe arrivare?",
+                breakfast: "Il nostro buffet della colazione è fantastico! 🍳\n\n⏰ 7:00 - 10:30\n🥐 Prodotti da forno freschi\n🧀 Speck e formaggio altoatesini\n☕ Specialità di caffè\n\nIncluso nel prezzo della camera!",
+                parking: "Sì, abbiamo parcheggio gratuito! 🚗\n\n✓ 30 posti auto\n✓ 2 colonnine per auto elettriche\n✓ Gratuito per gli ospiti",
+                default: "Grazie per la Sua domanda! Sono felice di aiutarLa. Posso fare altro per Lei?",
+                wifi: "Wi-Fi gratuito ovviamente! 📶\n\n✓ Fibra ad alta velocità\n✓ In tutte le camere\n✓ Password alla reception",
+                spa: "Il nostro area benessere La aspetta! 🧖‍♀️\n\n⏰ 15:00 - 21:00\n🏊 Piscina con vista montagna\n sauna e bagno turco\n\nGratuito per gli ospiti!",
+                location: "Siamo nel cuore dell'Alto Adige! 📍\n\n🚗 10 min. al centro\n🚌 Fermata bus 2 min.\n🏔️ Sentieri davanti all'hotel",
+                pets: "Gli animali sono benvenuti! 🐕\n\n✓ Cani ammessi (€15/giorno)\n✓ Ciotola e coperta disponibili\n✓ Sentieri per cani",
+                booking: "Perfetto! La indirizzo alla prenotazione. 📝\n\nChiami +39 0XXX XXXXXX o usi la nostra prenotazione online!"
+            },
+            en: {
+                welcome: "Welcome! 👋 How can I help you today?",
+                prices: "Our prices:\n\n🛏️ Single room: €85-110/night\n🛏️ Double room: €120-150/night\n🏔️ Suite with mountain view: €180-220/night\n\nAll rates include breakfast buffet!",
+                availability: "Great news! 📅 We have rooms available for your dates. When would you like to check in?",
+                breakfast: "Our breakfast buffet is a highlight! 🍳\n\n⏰ 7:00 - 10:30 AM\n🥐 Fresh baked goods daily\n🧀 South Tyrolean speck & cheese\n☕ Barista coffee specialties\n\nIncluded in your stay!",
+                parking: "Yes, we have free parking! 🚗\n\n✓ 30 parking spots on-site\n✓ 2 EV charging stations\n✓ Free for hotel guests",
+                default: "Thank you for your question! I'm happy to help. Is there anything else you'd like to know?",
+                wifi: "Free Wi-Fi of course! 📶\n\n✓ High-speed fiber optic\n✓ Available in all rooms\n✓ Password at reception",
+                spa: "Our wellness area awaits! 🧖‍♀️\n\n⏰ 3:00 - 9:00 PM\n🏊 Infinity pool with mountain view\n sauna & steam bath\n\nFree for hotel guests!",
+                location: "We're in the heart of South Tyrol! 📍\n\n🚗 10 min. to city center\n🚌 Bus stop 2 min. away\n🏔️ Hiking trails right outside",
+                pets: "Pets are very welcome! 🐕\n\n✓ Dogs allowed (€15/day)\n✓ Bowl & blanket provided\n✓ Dog-friendly hiking trails",
+                booking: "Perfect! I'll connect you to booking. 📝\n\nCall +39 0XXX XXXXXX or use our online booking!"
+            }
+        };
+
+        const keywords = {
+            prices: ['preis', 'preise', 'costo', 'costi', 'price', 'prices', 'teuer', 'costare', 'euro', '€', 'how much', 'quanto costa', 'wieviel', 'wie viel', 'tariff', 'rate'],
+            availability: ['verfügbar', 'frei', 'available', 'disponibil', 'buchbar', 'room', 'zimmer', 'camera', 'date', 'datum', 'anreise', 'arrival', 'check-in'],
+            breakfast: ['frühstück', 'colazione', 'breakfast', 'morgen', 'morning', 'essenszeiten', 'meal time', 'mangiare'],
+            parking: ['park', 'parchegg', 'auto', 'car', 'stellplatz', 'parcheggiare'],
+            wifi: ['wifi', 'wlan', 'internet', 'wi-fi', 'wireless', 'netz', 'network'],
+            spa: ['spa', 'wellness', 'sauna', 'pool', 'schwimmen', 'swim', 'massaggio', 'massage', 'bagno turco', 'steam'],
+            location: ['wo', 'where', 'dove', 'lage', 'location', 'adresse', 'address', 'zentrum', 'center', 'centro', 'nah', 'near', 'vicino'],
+            pets: ['hund', 'dog', 'cane', 'pet', 'haustier', 'animal', 'animale', 'cucciolo'],
+            booking: ['buchen', 'book', 'prenotare', 'prenotazione', 'reservation', 'reservierung', 'reserve']
+        };
+
+        function detectIntent(text) {
+            const lower = text.toLowerCase();
+            for (const [intent, words] of Object.entries(keywords)) {
+                if (words.some(word => lower.includes(word))) {
+                    return intent;
+                }
+            }
+            return 'default';
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+            document.getElementById('welcome-msg').textContent = responses[lang].welcome;
+            document.getElementById('userInput').placeholder = 
+                lang === 'de' ? 'Ihre Frage...' : 
+                lang === 'it' ? 'La Sua domanda...' : 
+                'Your question...';
+        }
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+        });
+
+        function addMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            div.textContent = text;
+            document.getElementById('messages').appendChild(div);
+            div.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'typing';
+            div.id = 'typing';
+            div.innerHTML = '<span></span><span></span><span></span>';
+            document.getElementById('messages').appendChild(div);
+            div.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing');
+            if (typing) typing.remove();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            addMessage(text, true);
+            input.value = '';
+            
+            showTyping();
+            
+            setTimeout(() => {
+                hideTyping();
+                const intent = detectIntent(text);
+                const response = responses[currentLang][intent];
+                addMessage(response, false);
+            }, 800 + Math.random() * 500);
+        }
+
+        function askQuestion(intent) {
+            const questions = {
+                de: { prices: 'Was kostet ein Doppelzimmer?', availability: 'Haben Sie noch Zimmer frei?', breakfast: 'Wie ist das Frühstück?', parking: 'Gibt es Parkplätze?' },
+                it: { prices: 'Quanto costa una camera doppia?', availability: 'Avete camere disponibili?', breakfast: 'Com\'è la colazione?', parking: 'Ci sono parcheggi?' },
+                en: { prices: 'How much is a double room?', availability: 'Do you have rooms available?', breakfast: 'Tell me about breakfast', parking: 'Is there parking?' }
+            };
+            
+            document.getElementById('userInput').value = questions[currentLang][intent];
+            sendMessage();
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+    </script>
+</body>
+</html>
